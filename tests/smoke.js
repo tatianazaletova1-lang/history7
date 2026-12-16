@@ -156,6 +156,7 @@ const state = p => p.evaluate(() => JSON.parse(localStorage.getItem('chronist.v1
     } else check('С2 «Поделиться» отдаёт картинку PNG', false, 'нет скачивания');
     await p.click('.modal [data-close]');
     await p.goto(URL + '#/memos'); await p.waitForTimeout(100);
+    check('С2 сообщение «Поделиться» не висит на следующем экране', !(await p.$eval('#toast', e => e.classList.contains('show'))));
     check('С2 в библиотеке 10 памяток', (await p.$$('.steps li')).length === 10);
     await p.click('[data-go="#/memo/proof"]'); await p.waitForTimeout(100);
     const memo = await text(p);

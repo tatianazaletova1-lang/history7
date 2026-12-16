@@ -16,17 +16,18 @@ const App = {
     App.route();
   },
   go(h) { if (location.hash === h) App.route(); else location.hash = h; },
-  toast(msg) {
+  toast(msg, keep = false) { // keep — показать и на экране, куда сейчас перенаправим
     let t = document.getElementById('toast');
     if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
-    t.textContent = msg; t.classList.add('show'); App._tAt = Date.now();
+    t.textContent = msg; t.classList.add('show'); App._keep = keep;
     clearTimeout(App._tt); App._tt = setTimeout(() => t.classList.remove('show'), 3200);
   },
   route() {
     window.__game = null;
     window.scrollTo(0, 0);
     const t = document.getElementById('toast');
-    if (t && Date.now() - (App._tAt || 0) > 400) t.classList.remove('show'); // старое сообщение не тянется на новый экран
+    if (t && !App._keep) t.classList.remove('show'); // старое сообщение не тянется на новый экран
+    App._keep = false;
     const h = location.hash.replace(/^#\/?/, '');
     const [a, b, c] = h.split('/');
     if (!P.s.name && a !== 'welcome') return App.go('#/welcome');
@@ -221,7 +222,7 @@ const Screens = {
     if (!st) return App.go('#/map');
     if (!P.stationOpen(id)) {
       const prev = STATIONS[P.stationIndex(id) - 1];
-      App.toast(`Станция закрыта. Сначала пройди «${prev.title}».`);
+      App.toast(`Станция закрыта. Сначала пройди «${prev.title}».`, true);
       return App.go('#/map');
     }
     const steps = Path.steps(id), state = P.stationState(id);
@@ -244,10 +245,10 @@ const Screens = {
     if (id === 'workshop') return Screens.playWorkshop(stepId);
     const st = DB.station(id);
     if (!st) return App.go('#/map');
-    if (!P.stationOpen(id)) { App.toast('Эта станция пока закрыта.'); return App.go('#/map'); }
+    if (!P.stationOpen(id)) { App.toast('Эта станция пока закрыта.', true); return App.go('#/map'); }
     const steps = Path.steps(id), idx = steps.findIndex(x => x.id === stepId), step = steps[idx];
     if (!step) return App.go('#/st/' + id);
-    if (!P.stepOpen(id, idx)) { App.toast('Сначала пройди предыдущие шаги станции.'); return App.go('#/st/' + id); }
+    if (!P.stepOpen(id, idx)) { App.toast('Сначала пройди предыдущие шаги станции.', true); return App.go('#/st/' + id); }
     const back = '#/st/' + id, title = step.title;
     const ctx = { kind: step.kind === 'test' ? 'test' : 'step', st: id, step: step.id, title, back };
     const done = res => App.finish(ctx, res);
@@ -283,7 +284,7 @@ const Screens = {
 
   final() {
     if (!P.allPassed()) {
-      App.toast(`Итоговый экзамен откроется после всех 8 станций (пройдено: ${P.passedCount()}).`);
+      App.toast(`Итоговый экзамен откроется после всех 8 станций (пройдено: ${P.passedCount()}).`, true);
       return App.go('#/map');
     }
     const ctx = { kind: 'final', title: 'Итоговый экзамен', back: '#/map' };
