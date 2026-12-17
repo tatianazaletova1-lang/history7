@@ -181,6 +181,14 @@ const state = p => p.evaluate(() => JSON.parse(localStorage.getItem('chronist.v1
     check('С2 хронология: все 52 строки учебника', (await p.$$('.tl li')).length === 52);
     await p.goto(URL + '#/dict/people'); await p.waitForTimeout(100);
     check('С2 линии жизни: 10 правителей и деятелей с годами жизни', (await p.$$('.life')).length === 10);
+    const imgs = await p.$$eval('.person img', els => els.map(e => ({ ok: e.complete && e.naturalWidth > 0, alt: e.alt })));
+    // картинки ленивые: подгружаем все сразу, ждём не дольше 10 с
+    await p.evaluate(() => Promise.race([new Promise(r => setTimeout(r, 10000)), Promise.all([...document.querySelectorAll('.person img')].map(i => { i.loading = 'eager'; return i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r }) }))]));
+    const loaded = await p.$$eval('.person img', els => els.filter(e => e.naturalWidth > 0).length);
+    check('С2 портреты: у всех 20 личностей портрет загрузился', imgs.length === 20 && loaded === 20, `загружено: ${loaded}/${imgs.length}`);
+    const credits = await p.$$eval('.person .credit', els => els.map(e => e.textContent));
+    check('С2 портреты: у каждого подписан источник и лицензия', credits.length === 20 && credits.every(c => c.includes('Викисклад')));
+    check('С2 портреты: посмертные и памятник отмечены', ['Колумб', 'Кортес', 'Магеллан', 'Писарро', 'Коперник', 'Бруно'].every(n => credits.some(c => c.includes('после смерти ' + n))) && credits.some(c => c.includes('памятник')));
     await shot(p, '14_lives');
     check('С2 нет ошибок JavaScript', p.errors.length === 0, p.errors.join(' | '));
     await ctx.close();

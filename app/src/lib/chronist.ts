@@ -4,6 +4,7 @@ import { TERMS } from '@/data/terms'
 import { EVENTS, PERSONS } from '@/data/events'
 import { MEMOS } from '@/data/memos'
 import { STATIONS, RANKS, ACHIEVEMENTS } from '@/data/path'
+import { PORTRAITS } from '@/data/portraits'
 
 export { TERMS, EVENTS, PERSONS, MEMOS, STATIONS, RANKS, ACHIEVEMENTS }
 
@@ -27,7 +28,7 @@ export const DB = (() => {
   TERMS.forEach(t => byId[t.id] = t)
   MEMOS.forEach(m => m.defs.forEach((d: any) => byId[d.id] = d))
   const evById: Record<string, any> = {}; EVENTS.forEach(e => evById[e.id] = e)
-  const pById: Record<string, any> = {}; PERSONS.forEach(p => pById[p.id] = p)
+  const pById: Record<string, any> = {}; PERSONS.forEach(p => { pById[p.id] = p; if (PORTRAITS[p.id]) p.portrait = { ...PORTRAITS[p.id], src: (window as any).__PORTRAIT_SRC?.[p.id] || `img/portraits/${p.id}.jpg` } })
   const stById: Record<string, any> = {}; STATIONS.forEach((s, i) => { s.n = i + 1; stById[s.id] = s })
   return {
     term: (id: string) => byId[id],

@@ -121,12 +121,13 @@ export function Portrait({ p, size = 72 }: { p: any; size?: number }) {
   )
 }
 
+const dot = (x: string) => /[.!?]$/.test(x) ? x : x + '.'
 export function PortraitCredit({ p }: { p: any }) {
   if (!p.portrait) return null
   const c = p.portrait
   return (
     <p className={cn(t('micro'), 'credit text-muted-foreground')}>
-      {c.note ? <>{c.note}. </> : null}{c.caption}. Источник: <a className="underline underline-offset-2" href={c.page} target="_blank" rel="noopener noreferrer">Викисклад</a>, {c.license}.
+      {c.note ? <>{dot(c.note)} </> : null}{dot(c.caption)} Источник: <a className="underline underline-offset-2" href={c.page} target="_blank" rel="noopener noreferrer">Викисклад</a>, {c.license}.
     </p>
   )
 }
