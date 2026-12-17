@@ -1,0 +1,216 @@
+/* ============================================================
+   «Старинная карта в цифровом формате» — тема «Хрониста».
+   Ночной океан + латунь (награды, главное действие) + бирюза (активное)
+   + багрянец (ошибки). Стекло для карточек интерфейса, пергамент для заданий.
+   Токены FF/shadcn переопределены здесь, установленные компоненты не тронуты.
+   ============================================================ */
+@import "@fontsource-variable/playfair-display/wght.css";
+@import "@fontsource-variable/caveat/wght.css";
+
+@theme inline {
+  --font-serif: 'Playfair Display Variable', Georgia, 'Times New Roman', serif;
+  --font-hand: 'Caveat Variable', 'Segoe Print', cursive;
+  --color-brass: var(--brass);
+  --color-brass-hi: var(--brass-hi);
+  --color-brass-lo: var(--brass-lo);
+  --color-sea: var(--sea);
+  --color-crimson: var(--crimson);
+  --color-ink: var(--ink);
+  --color-ocean: var(--ocean);
+}
+
+html.dark {
+  color-scheme: dark;
+
+  /* палитра */
+  --ocean-deep: #060E1A;
+  --ocean: #0A1626;
+  --ocean-2: #0F1F34;
+  --brass: #D6A64F;
+  --brass-hi: #F0CD86;
+  --brass-lo: #8E6428;
+  --sea: #46C9BA;
+  --sea-hi: #86E3D7;
+  --crimson: #E25767;
+  --parch: #EBDDBB;
+  --ink: #2A1D0F;
+  --ink-muted: #59432A;
+
+  /* токены shadcn / FF */
+  --background: var(--ocean);
+  --foreground: #EEE6D2;
+  --muted-foreground: #9FB0C4;
+  --card: #10213A;
+  --card-foreground: var(--foreground);
+  --popover: #12253F;
+  --popover-foreground: var(--foreground);
+  --primary: var(--brass);
+  --primary-foreground: #1C1407;
+  --secondary: rgb(238 230 210 / 0.08);
+  --secondary-foreground: var(--foreground);
+  --muted: rgb(238 230 210 / 0.08);
+  --accent: rgb(238 230 210 / 0.10);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--crimson);
+  --destructive-light: #3A1521;
+  --border: rgb(214 166 79 / 0.20);
+  --input: rgb(238 230 210 / 0.18);
+  --ring: var(--sea);
+
+  --surface-1: var(--ocean);
+  --surface-2: #0E1D31;
+  --surface-3: #12243C;
+  --surface-4: #152A45;
+  --surface-5: #19304E;
+  --surface-6: #1C3556;
+  --surface-7: #203A5E;
+  --surface-8: #244066;
+
+  --hover: rgb(70 201 186 / 0.09);
+  --active: rgb(238 230 210 / 0.10);
+  --selected: rgb(70 201 186 / 0.22);
+  --tint: rgb(238 230 210 / 0.10);
+  --tint-hover: rgb(238 230 210 / 0.15);
+  --fluid-accent: var(--sea);
+  --focus-ring: var(--sea-hi);
+
+  --info: var(--sea);
+  --success: #5ED3A6;
+  --warning: var(--brass-hi);
+
+  /* шкала: заголовки крупнее и тяжелее — нео-брутализм */
+  --fs-display: 32px; --lh-display: 36px;
+  --fs-title: 21px; --lh-title: 26px;
+}
+
+/* ---------- Фон: ночная карта ---------- */
+html.dark { background: var(--ocean-deep); }
+html.dark body { background: transparent; }
+html.dark body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-color: var(--ocean);
+  background-image:
+    /* шум бумаги */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    /* роза ветров */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23D6A64F' stroke-opacity='.16'%3E%3Ccircle cx='100' cy='100' r='96'/%3E%3Ccircle cx='100' cy='100' r='88' stroke-dasharray='2 4'/%3E%3Ccircle cx='100' cy='100' r='40'/%3E%3Cpath d='M100 6 112 88 194 100 112 112 100 194 88 112 6 100 88 88Z'/%3E%3Cpath d='M100 34 106 94 166 100 106 106 100 166 94 106 34 100 94 94Z' transform='rotate(45 100 100)'/%3E%3Cpath d='M100 6V194M6 100H194'/%3E%3C/svg%3E"),
+    /* сияние: бирюза сверху, латунь снизу */
+    radial-gradient(900px 520px at 0% -10%, rgb(70 201 186 / 0.16), transparent 62%),
+    radial-gradient(800px 600px at 105% 105%, rgb(214 166 79 / 0.13), transparent 60%),
+    /* меридианы и параллели */
+    repeating-linear-gradient(0deg, rgb(214 166 79 / 0.045) 0 1px, transparent 1px 72px),
+    repeating-linear-gradient(90deg, rgb(214 166 79 / 0.045) 0 1px, transparent 1px 72px);
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, repeat, repeat;
+  background-size: 180px 180px, 520px 520px, auto, auto, auto, auto;
+  background-position: 0 0, calc(100% + 190px) -150px, 0 0, 0 0, 0 0, 0 0;
+}
+
+/* ---------- Шрифты-роли ---------- */
+.font-display { font-family: var(--font-serif); font-variation-settings: normal; letter-spacing: -0.01em; }
+.font-hand { font-family: var(--font-hand); font-variation-settings: normal; }
+/* рукопись мельче на глаз — подтягиваем кегль */
+.hand { font-family: var(--font-hand); font-variation-settings: normal; font-size: 1.32em; line-height: 1.05; font-weight: 600; }
+
+/* Заголовок с латунной обводкой-эхом: копия текста сдвинута и обведена */
+.echo { position: relative; isolation: isolate; }
+.echo::before {
+  content: attr(data-echo); position: absolute; inset: 0; z-index: -1;
+  transform: translate(3px, 3px); color: transparent;
+  -webkit-text-stroke: 1.2px var(--brass); pointer-events: none;
+}
+.stroke-num { color: transparent; -webkit-text-stroke: 1.5px var(--brass); }
+
+/* ---------- Стекло ---------- */
+.glass {
+  background: linear-gradient(180deg, rgb(238 230 210 / 0.075), rgb(238 230 210 / 0.03));
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgb(214 166 79 / 0.22);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 14px 32px -16px rgb(0 0 0 / 0.75);
+}
+/* Группы карточек FF: рамку даёт сама группа, мы добавляем стекло */
+.glass[data-slot="card-group"] { border-color: rgb(214 166 79 / 0.22); }
+
+/* ---------- Пергамент: карточки с заданиями ---------- */
+.parchment {
+  --foreground: var(--ink);
+  --muted-foreground: var(--ink-muted);
+  --border: rgb(42 29 15 / 0.22);
+  color: var(--ink);
+  background-color: var(--parch);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .08 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"),
+    radial-gradient(circle at 88% 12%, rgb(140 90 30 / 0.16), transparent 28%),
+    radial-gradient(circle at 8% 92%, rgb(140 90 30 / 0.12), transparent 30%),
+    radial-gradient(ellipse at center, transparent 58%, rgb(120 78 28 / 0.28) 100%);
+  background-size: 200px 200px, auto, auto, auto;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25), inset 0 0 36px rgb(110 70 20 / 0.30), 0 16px 30px -14px rgb(0 0 0 / 0.85);
+  border: 0;
+}
+.parchment .text-muted-foreground { color: var(--ink-muted); }
+.parchment ::selection { background: rgb(214 166 79 / 0.45); }
+
+/* ---------- Кнопки: главное действие — латунь с жёсткой тенью ---------- */
+html.dark button.text-background {
+  --foreground: var(--brass);
+  --background: #1C1407;
+  box-shadow: 0 3px 0 0 var(--brass-lo);
+  font-weight: 600;
+}
+html.dark button.text-background:active { box-shadow: 0 1px 0 0 var(--brass-lo); }
+html.dark button.text-background:disabled { box-shadow: none; }
+
+/* ---------- Мелочи ---------- */
+.stars { color: var(--brass); }
+.coin {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  border-radius: 9999px; font-family: var(--font-serif); font-weight: 800;
+  color: var(--brass-hi); background: var(--ocean-2);
+  box-shadow: inset 0 0 0 1.5px var(--brass), 0 0 0 3px var(--ocean-2);
+}
+.coin.on { color: #1C1407; background: radial-gradient(circle at 35% 30%, var(--brass-hi), var(--brass) 55%, var(--brass-lo)); box-shadow: 0 0 0 3px var(--ocean-2), 0 0 14px rgb(214 166 79 / 0.35); }
+.coin.off { color: var(--muted-foreground); box-shadow: inset 0 0 0 1.5px rgb(159 176 196 / 0.35), 0 0 0 3px var(--ocean-2); }
+
+/* Маршрут: пунктир между монетами станций */
+.route { position: relative; }
+.route::before {
+  content: ""; position: absolute; z-index: 1; pointer-events: none;
+  left: calc(1rem + 18px - 1px); top: 30px; bottom: 30px;
+  border-left: 2px dashed rgb(214 166 79 / 0.45);
+}
+.route [data-slot="card"] { z-index: 2; }
+.route [data-slot="card-title"] { font-family: var(--font-serif); }
+.route [data-slot="card-title"] > span { font-variation-settings: 'wght' 700 !important; }
+
+/* Раздел: засечки + латунная черта, без капса */
+.h2 {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--font-serif); font-weight: 800; color: var(--foreground);
+}
+.h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgb(214 166 79 / 0.55), transparent); }
+
+/* Полоса прогресса: от латуни к бирюзе */
+.meter > i { background: linear-gradient(90deg, var(--brass), var(--sea)) !important; }
+
+/* Лента времени */
+.tl { border-color: rgb(214 166 79 / 0.4) !important; }
+.tl .date { font-family: var(--font-hand); font-size: 22px; line-height: 22px; font-weight: 700; color: var(--brass-hi); }
+
+/* Встряхивание при ошибке */
+@keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
+.shake { animation: shake 0.32s ease; box-shadow: inset 0 0 0 1.5px var(--crimson) !important; }
+
+/* Роза ветров на приветствии медленно поворачивается */
+@keyframes compass-turn { to { transform: rotate(360deg); } }
+.compass-spin { animation: compass-turn 90s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .compass-spin { animation: none; } }
+
+/* Диалоги: латунная кромка, заголовок с засечками */
+html.dark [role="dialog"] { box-shadow: inset 0 0 0 1px rgb(214 166 79 / 0.35), 0 30px 60px -20px rgb(0 0 0 / 0.9); }
+html.dark [role="dialog"] h2:not(.hand) { font-family: var(--font-serif); font-weight: 800; }
+
+/* Ползунок года: бирюзовая заливка до ручки и латунная ручка */
+[data-range] .rounded-full.border { background: rgb(238 230 210 / 0.06); }
+
+/* Рукопись внутри строк карточек — чуть мельче, чтобы не упиралась в край */
+[data-slot="card-description"] .hand { font-size: 1.2em; }

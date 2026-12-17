@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { cn } from '@/lib/utils'
 import { ACHIEVEMENTS, DB, EVENTS, MEMOS, P, PERSONS, Path, Q, RANKS, STATIONS, Store, TERMS, U, hook } from '@/lib/chronist'
 import { go } from '@/app/router'
-import { Tx, H2, Meter, Muted, Page, PersonCard, Stars, Surface, TopBar, plural, t, toast } from '@/app/ui'
+import { CompassRose, Tx, H2, Meter, Muted, Page, PersonCard, Stars, Surface, Title, TopBar, plural, t, toast } from '@/app/ui'
 import { Cards, Order, Pairs, Quiz, Sort, Timeline, TlList, Who } from '@/games/games'
 import type { Res } from '@/games/frame'
 import { Achievements } from '@/screens/share-card'
@@ -29,9 +29,10 @@ export function Welcome() {
   }
   return (
     <main className="page welcome reveal-product mx-auto flex min-h-dvh w-full max-w-[560px] flex-col justify-center gap-5 px-5 py-10">
-      <div className="text-center">
-        <div className="logo font-serif text-[40px] font-bold leading-[44px] tracking-[0.14em]">ХРОНИСТ</div>
-        <p className={cn(t('subtitle'), 'lead mt-2 text-muted-foreground')}>История Нового времени<br />конец XV — XVII в.</p>
+      <div className="flex flex-col items-center text-center">
+        <CompassRose size={112} className="compass-spin mb-4 drop-shadow-[0_0_24px_rgb(214_166_79/0.25)]" />
+        <div className="logo echo font-display text-[52px] font-black leading-[56px] tracking-[0.04em]" data-echo="ХРОНИСТ">ХРОНИСТ</div>
+        <p className="lead hand mt-3 text-brass-hi">История Нового времени,<br />конец XV — XVII в.</p>
       </div>
       <Surface className={cn(t('body'), 'story flex flex-col gap-2')}>
         <p>Летопись 1488—1689 годов рассыпалась: события, люди и слова перепутались.</p>
@@ -55,9 +56,9 @@ function RankHero() {
   const toNext = nx ? Math.round((s.xp - r.xp) / (nx.xp - r.xp) * 100) : 100
   return (
     <Surface className="hero flex flex-col gap-2">
-      <div className={cn(t('title'), 'hello font-semibold')}>{s.name}</div>
-      <div className={cn(t('body'), 'rank')}>Ранг: <b>{P.title()}</b></div>
-      <div className={cn(t('caption'), 'rank-def text-muted-foreground')}>{U.plain(r.term)} — <Tx s={r.def} /></div>
+      <div className={cn(t('display'), 'hello font-display font-black')}>{s.name}</div>
+      <div className={cn(t('body'), 'rank')}>Ранг: <b className="font-display text-[20px] font-extrabold text-brass-hi">{P.title()}</b></div>
+      <div className="rank-def hand text-muted-foreground">{U.plain(r.term)} — <Tx s={r.def} /></div>
       <div className="xp mt-1 flex flex-col gap-1.5">
         <Meter value={toNext} />
         <small className={cn(t('micro'), 'text-muted-foreground tabular-nums')}>{s.xp} опыта{nx ? ` · до ранга «${nx.name || U.plain(nx.term)}»: ${nx.xp - s.xp}` : ' · высший ранг'}</small>
@@ -80,25 +81,25 @@ export function MapScreen() {
     <Page title="Путь хрониста" nav="map">
       <RankHero />
       {s.archive.length > 0 && (
-        <CardGroup border="outlined"><Card href="#/archive" data-go="#/archive" className="alert">
-          <CardHeader><CardTitle>Архив ошибок: {s.archive.length}</CardTitle><CardDescription>Исправь ошибки — получишь опыт</CardDescription></CardHeader>
+        <CardGroup border="outlined" className="glass !border-[rgb(226_87_103/0.55)]"><Card href="#/archive" data-go="#/archive" className="alert">
+          <CardHeader><CardTitle><span className="text-crimson">Архив ошибок: {s.archive.length}</span></CardTitle><CardDescription>Исправь ошибки — получишь опыт</CardDescription></CardHeader>
           <CardFooter><ChevronRight size={18} className="text-muted-foreground" /></CardFooter>
         </Card></CardGroup>
       )}
-      <H2>Станции: 1488 → 1689 · открыты все</H2>
-      <Muted>Начинай с любой. Порядок по годам — подсказка, а не правило.</Muted>
-      <CardGroup orientation="inline" border="outlined" className="path">
+      <H2>Станции</H2>
+      <Muted>Открыты все восемь, 1488—1689 гг. Начинай с любой: порядок по годам — подсказка, а не правило.</Muted>
+      <CardGroup orientation="inline" border="outlined" className="path route glass">
         {STATIONS.map((st, i) => {
           const state = P.stationState(st.id)
           const steps = Path.steps(st.id), done = steps.filter(x => P.stepDone(st.id, x.id)).length
           return (
             <Card key={st.id} href={`#/st/${st.id}`} data-go={`#/st/${st.id}`} label={`${i + 1}. ${st.title}`} className={cn('stop', state.passed ? 'passed' : 'open')}>
-              <span className={cn(t('subtitle'), 'num flex size-9 shrink-0 items-center justify-center rounded-full font-semibold tabular-nums', state.passed ? 'bg-foreground text-background' : 'bg-active')}>
-                {state.passed ? <Check size={18} /> : i + 1}
+              <span className={cn('num coin size-9 text-[17px] tabular-nums', state.passed && 'on')}>
+                {state.passed ? <Check size={18} strokeWidth={3} /> : i + 1}
               </span>
               <CardHeader className="stop-body">
                 <CardTitle>{st.title}</CardTitle>
-                <CardDescription>{st.years}</CardDescription>
+                <CardDescription><span className="hand text-brass-hi/80">{st.years}</span></CardDescription>
               </CardHeader>
               <CardFooter className="stop-st">
                 {state.passed ? <Stars n={state.stars} /> : <Badge size="compact" variant="dot" color={done ? 'accent' : 'gray'}>{done}/{steps.length}</Badge>}
@@ -107,16 +108,16 @@ export function MapScreen() {
           )
         })}
         <Card href="#/final" data-go="#/final" label="Итоговый экзамен хрониста" className={cn('stop final', finalPassed ? 'passed' : finalOpen ? 'open' : 'locked')}>
-          <span className={cn('num flex size-9 shrink-0 items-center justify-center rounded-full', finalPassed || finalOpen ? 'bg-foreground text-background' : 'bg-active text-muted-foreground')}>
+          <span className={cn('num coin size-9 text-[18px]', finalPassed || finalOpen ? 'on' : 'off')}>
             {finalPassed ? '♔' : finalOpen ? <Star size={16} /> : <Lock size={16} />}
           </span>
-          <CardHeader className="stop-body"><CardTitle>Итоговый экзамен</CardTitle><CardDescription>вся летопись 1488—1689</CardDescription></CardHeader>
+          <CardHeader className="stop-body"><CardTitle>Итоговый экзамен</CardTitle><CardDescription><span className="hand text-brass-hi/80">вся летопись 1488—1689</span></CardDescription></CardHeader>
           <CardFooter className="stop-st"><Badge size="compact" variant="dot" color="gray">{finalPassed ? 'сдан' : finalOpen ? 'открыт' : `печатей ${P.passedCount()}/8`}</Badge></CardFooter>
         </Card>
       </CardGroup>
       {suggest && P.passedCount() > 0 && <Muted>Ещё без печати: «{suggest.title}» и другие. Можно идти в любую.</Muted>}
       <H2>В стороне от пути</H2>
-      <CardGroup orientation="inline" border="outlined">
+      <CardGroup orientation="inline" border="outlined" className="glass">
         <Card href="#/workshop" data-go="#/workshop" className="side">
           <CardHeader><CardTitle>Мастерская хрониста</CardTitle><CardDescription>Памятки: собери алгоритмы — {MEMOS.filter(m => s.algos[m.id]).length}/{MEMOS.length}</CardDescription></CardHeader>
           <CardFooter><ChevronRight size={18} className="text-muted-foreground" /></CardFooter>
@@ -140,11 +141,15 @@ export function Station({ id }: { id: string }) {
   const terms = DB.terms(id), evs = DB.events(id), ps = DB.persons(id)
   return (
     <Page title={`Станция ${st.n}`} back="#/map">
-      <h1 className={cn(t('display'), 'h1 font-semibold')}>{st.title}</h1>
-      <Muted>{st.years} · {plural(terms.length, 'термин', 'термина', 'терминов')}{evs.length ? ` · ${plural(evs.length, 'дата', 'даты', 'дат')}` : ''}{ps.length ? ` · ${plural(ps.length, 'личность', 'личности', 'личностей')}` : ''}</Muted>
+      <div className="flex items-end gap-3">
+        <span className="stroke-num font-display shrink-0 text-[76px] font-black leading-[64px]" aria-hidden>{String(st.n).padStart(2, '0')}</span>
+        <span className="hand pb-1 text-brass-hi">{st.years}</span>
+      </div>
+      <Title text={st.title} />
+      <Muted>{plural(terms.length, 'термин', 'термина', 'терминов')}{evs.length ? ` · ${plural(evs.length, 'дата', 'даты', 'дат')}` : ''}{ps.length ? ` · ${plural(ps.length, 'личность', 'личности', 'личностей')}` : ''}</Muted>
       {state.passed && (
-        <Surface className="seal flex items-center gap-3">
-          <Stars n={state.stars} /><div><b className={t('body')}>Печать получена</b><div className={cn(t('caption'), 'text-muted-foreground')}>лучший результат: {state.best}%</div></div>
+        <Surface className="seal flex items-center gap-3 !border-brass/60">
+          <span className="text-[26px] leading-[30px]"><Stars n={state.stars} /></span><div><b className={cn(t('body'), 'font-display font-bold text-brass-hi')}>Печать получена</b><div className={cn(t('caption'), 'text-muted-foreground')}>лучший результат: {state.best}%</div></div>
         </Surface>
       )}
       {nextIdx >= 0 && (
@@ -152,15 +157,15 @@ export function Station({ id }: { id: string }) {
           {nextIdx === 0 ? 'Начать' : 'Продолжить'}: {steps[nextIdx].title}
         </Button>
       )}
-      <CardGroup orientation="inline" border="outlined" className="steps">
+      <CardGroup orientation="inline" border="outlined" className="steps route glass">
         {steps.map((x, i) => {
           const done = P.stepDone(id, x.id), open = P.stepOpen(id, i)
           return (
             <Card key={x.id} href={open ? `#/play/${id}/${x.id}` : undefined} disabled={!open} data-go={`#/play/${id}/${x.id}`} className={cn('step', done ? 'done' : open ? 'open' : 'locked')}>
-              <span className={cn(t('caption'), 'num flex size-8 shrink-0 items-center justify-center rounded-full font-semibold tabular-nums', done ? 'bg-foreground text-background' : 'bg-active')}>
-                {done ? <Check size={16} /> : open ? i + 1 : <Lock size={14} />}
+              <span className={cn('num coin ml-0.5 size-8 text-[15px] tabular-nums', done ? 'on' : !open && 'off')}>
+                {done ? <Check size={16} strokeWidth={3} /> : open ? i + 1 : <Lock size={14} />}
               </span>
-              <CardHeader><CardTitle>{x.title}</CardTitle><CardDescription>{x.hint}</CardDescription></CardHeader>
+              <CardHeader><CardTitle>{x.title}</CardTitle><CardDescription><span className="hand">{x.hint}</span></CardDescription></CardHeader>
             </Card>
           )
         })}
@@ -228,10 +233,11 @@ function Result({ sum, retry }: { sum: Summary; retry: () => void }) {
     <>
       <TopBar title={ctx.title} />
       <main className="page result reveal-product mx-auto flex w-full max-w-[560px] flex-col gap-3 px-4 pb-12 pt-6 text-center">
-        <div className={cn(t('display'), 'res-head font-semibold', passed ? 'ok' : 'no')}>{passed ? (exam ? 'Испытание пройдено' : 'Шаг пройден') : 'Пока не пройдено'}</div>
-        {ctx.kind === 'test' && <div className="res-stars text-[34px] leading-[40px]"><Stars n={stars} /></div>}
+        <CompassRose size={72} className={cn('mx-auto mb-1', !passed && 'opacity-50 grayscale')} />
+        <div className={cn(t('display'), 'res-head echo font-display font-black', passed ? 'ok text-foreground' : 'no text-crimson')} data-echo={passed ? (exam ? 'Испытание пройдено' : 'Шаг пройден') : 'Пока не пройдено'}>{passed ? (exam ? 'Испытание пройдено' : 'Шаг пройден') : 'Пока не пройдено'}</div>
+        {ctx.kind === 'test' && <div className="res-stars text-[40px] leading-[44px] drop-shadow-[0_0_14px_rgb(214_166_79/0.45)]"><Stars n={stars} /></div>}
         {res.total ? <div className={cn(t('title'), 'res-num tabular-nums')}>{res.correct} из {res.total} <small className="text-muted-foreground">({pct}%)</small></div> : null}
-        <div className={cn(t('body'), 'res-xp text-muted-foreground')}>+{xp} опыта · ранг: {P.title()}</div>
+        <div className={cn(t('body'), 'res-xp text-muted-foreground')}><b className="font-display text-[20px] font-extrabold text-brass-hi">+{xp}</b> опыта · ранг: {P.title()}</div>
         {msg && <p className={cn(t('body'), 'res-msg')}>{msg}</p>}
         <div className="mt-3 flex flex-col gap-2">
           {nextHref && <Button variant="primary" className="h-12 w-full" data-go={nextHref} onClick={() => go(nextHref)}>{nextLabel}</Button>}
@@ -305,7 +311,7 @@ function Scroll({ st, done }: { st: any; done: (r: Res) => void }) {
   useEffect(() => { hook({ kind: 'scroll' }) }, [])
   return (
     <Page title="Свиток станции" back={`#/st/${st.id}`}>
-      <h1 className={cn(t('display'), 'h1 font-semibold')}>{st.title}</h1>
+      <Title text={st.title} />
       <Muted>Прочитай свиток. Дальше будут карточки, игры и испытание по этим материалам.</Muted>
       {evs.length > 0 && <><H2>Даты</H2><TlList items={evs.slice().sort((a, b) => a.y - b.y).map(e => ({ key: e.id, date: e.date, text: U.cap(e.text) }))} /></>}
       {ps.length > 0 && <><H2>Личности</H2>{ps.map(p => <PersonCard key={p.id} p={p} />)}</>}
@@ -318,10 +324,10 @@ function Scroll({ st, done }: { st: any; done: (r: Res) => void }) {
 
 function TermList({ terms }: { terms: any[] }) {
   return (
-    <dl className="terms flex flex-col divide-y divide-border rounded-2xl bg-surface-3 px-4 shadow-surface-2">
+    <dl className="terms glass flex flex-col divide-y divide-border rounded-2xl px-4">
       {terms.map(tm => (
         <div key={tm.id} className="py-3">
-          <dt className={cn(t('subtitle'), 'font-semibold')}><Tx s={tm.t} /></dt>
+          <dt className={cn(t('subtitle'), 'font-display font-bold text-brass-hi')}><Tx s={tm.t} /></dt>
           <dd className={t('body')}><Tx s={tm.d} /></dd>
         </div>
       ))}
@@ -346,16 +352,16 @@ export function Workshop() {
   return (
     <Page title="Мастерская хрониста" back="#/map">
       <Muted>Памятки учебника — как работать с историческим материалом. Здесь можно потренироваться собирать их шаги по порядку.</Muted>
-      <CardGroup orientation="inline" border="outlined">
+      <CardGroup orientation="inline" border="outlined" className="glass">
         <Card href="#/play/workshop/terms" data-go="#/play/workshop/terms" className={cn('side', s.algos.terms && 'done')}>
           <CardHeader><CardTitle>{s.algos.terms ? '✓ ' : ''}Понятия памяток</CardTitle><CardDescription>Сообщение, доклад, тезис, легенда карты…</CardDescription></CardHeader>
         </Card>
       </CardGroup>
       <H2>Собери алгоритм</H2>
-      <CardGroup orientation="inline" border="outlined" className="steps">
+      <CardGroup orientation="inline" border="outlined" className="steps glass">
         {MEMOS.map(m => (
           <Card key={m.id} href={`#/play/workshop/${m.id}`} data-go={`#/play/workshop/${m.id}`} className={s.algos[m.id] ? 'done' : 'open'}>
-            <span className={cn('num flex size-8 shrink-0 items-center justify-center rounded-full', s.algos[m.id] ? 'bg-foreground text-background' : 'bg-active')}>{s.algos[m.id] ? <Check size={16} /> : '•'}</span>
+            <span className={cn('num coin ml-0.5 size-8', s.algos[m.id] && 'on')}>{s.algos[m.id] ? <Check size={16} strokeWidth={3} /> : '•'}</span>
             <CardHeader><CardTitle>{m.title}</CardTitle><CardDescription>{m.algo.length} шагов</CardDescription></CardHeader>
           </Card>
         ))}
@@ -386,10 +392,10 @@ export function Memos() {
   return (
     <Page title="Памятки" nav="memos">
       <Muted>Памятки из учебника. Открой нужную, когда готовишь план, сообщение, доклад или проект.</Muted>
-      <CardGroup orientation="inline" border="outlined" className="steps">
+      <CardGroup orientation="inline" border="outlined" className="steps glass">
         {MEMOS.map((m, i) => (
           <Card key={m.id} href={`#/memo/${m.id}`} data-go={`#/memo/${m.id}`} className="open">
-            <span className={cn(t('caption'), 'num flex size-8 shrink-0 items-center justify-center rounded-full bg-active font-semibold tabular-nums')}>{i + 1}</span>
+            <span className="num coin ml-0.5 size-8 text-[15px] tabular-nums">{i + 1}</span>
             <CardHeader><CardTitle>{m.title}</CardTitle></CardHeader>
             <CardFooter><ChevronRight size={18} className="text-muted-foreground" /></CardFooter>
           </Card>
@@ -406,26 +412,26 @@ export function Memo({ id }: { id: string }) {
   const defs = m.defs.filter((d: any) => !(m.notes || []).some((n: string) => n.toLowerCase().includes(U.plain(d.t).toLowerCase() + ' —'))).filter((d: any) => !['Тезис', 'Вывод (в доказательстве)'].includes(d.t))
   return (
     <Page title="Памятка" back="#/memos" nav="memos">
-      <h1 className={cn(t('display'), 'h1 font-semibold')}>{m.title}</h1>
-      {defs.map((d: any) => <p key={d.t} className={t('body')}><b><Tx s={d.t} /></b> — <Tx s={d.d} /></p>)}
+      <Title text={m.title} />
+      {defs.map((d: any) => <p key={d.t} className={t('body')}><b className="text-brass-hi"><Tx s={d.t} /></b> — <Tx s={d.d} /></p>)}
       {m.flow && (
         <Surface className="flow flex flex-col items-center gap-1 text-center">
-          <div className={cn(t('caption'), 'font-semibold')}>{m.flowTitle}</div>
-          {m.flow.map((f: string, i: number) => <div key={f} className="flex flex-col items-center gap-1">{i > 0 && <span className="text-muted-foreground">↓</span>}<div className={cn(t('caption'), 'rounded-lg px-3 py-2 shadow-[inset_0_0_0_1px_var(--border)]')}>{f}</div></div>)}
+          <div className={cn(t('subtitle'), 'font-display font-bold text-brass-hi')}>{m.flowTitle}</div>
+          {m.flow.map((f: string, i: number) => <div key={f} className="flex flex-col items-center gap-1">{i > 0 && <span className="text-brass">↓</span>}<div className={cn(t('caption'), 'rounded-lg px-3 py-2 shadow-[inset_0_0_0_1px_var(--border)]')}>{f}</div></div>)}
         </Surface>
       )}
-      <ol className={cn(t('body'), 'memo flex list-decimal flex-col gap-2 pl-6')}>
+      <ol className={cn(t('body'), 'memo flex list-decimal flex-col gap-2 pl-6 marker:font-display marker:font-bold marker:text-brass')}>
         {m.steps.map((s: any) => <li key={s.text}>{s.text}{s.sub && <ul className="mt-1 list-disc pl-5">{s.sub.map((x: string) => <li key={x}>{x}</li>)}</ul>}</li>)}
       </ol>
       {m.table && (
-        <div className="tbl overflow-x-auto rounded-2xl bg-surface-3 shadow-surface-2">
+        <div className="tbl glass overflow-x-auto rounded-2xl">
           <Table>
             <TableHeader><TableRow>{m.table.map((c: string) => <TableHead key={c}>{c}</TableHead>)}</TableRow></TableHeader>
             <TableBody><TableRow index={0}>{m.table.map((c: string) => <TableCell key={c}>&nbsp;</TableCell>)}</TableRow></TableBody>
           </Table>
         </div>
       )}
-      {(m.notes || []).map((n: string) => <Surface key={n} className={cn(t('caption'), 'note bg-active shadow-none')}>{n}</Surface>)}
+      {(m.notes || []).map((n: string) => <Surface key={n} className={cn(t('caption'), 'note !border-l-4 !border-l-brass')}>{n}</Surface>)}
       <Button variant="primary" className="h-12 w-full" data-go={`#/play/workshop/${m.id}`} onClick={() => go(`#/play/workshop/${m.id}`)}>Потренироваться: собери алгоритм</Button>
     </Page>
   )
@@ -489,10 +495,10 @@ function DictPeople() {
         </div>
         {lifers.map(p => (
           <div key={p.id} className="life">
-            <div className={cn(t('caption'), 'life-name')}><b className="font-semibold">{p.name}</b> <small className="text-muted-foreground tabular-nums">{p.life[0]}—{p.life[1]}</small></div>
+            <div className={cn(t('caption'), 'life-name')}><b className="font-display font-bold">{p.name}</b> <small className="hand text-brass-hi/80 tabular-nums">{p.life[0]}—{p.life[1]}</small></div>
             <div className="life-track relative mt-1 h-3">
-              <i className="life-l absolute top-[5px] h-0.5 rounded-full bg-muted-foreground/50" style={{ left: pos(p.life[0]) + '%', width: pos(p.life[1]) - pos(p.life[0]) + '%' }} />
-              <i className="life-r absolute top-0.5 h-2 rounded-full bg-foreground" style={{ left: pos(p.rule[0]) + '%', width: pos(p.rule[1]) - pos(p.rule[0]) + '%' }} />
+              <i className="life-l absolute top-[5px] h-0.5 rounded-full bg-sea/50" style={{ left: pos(p.life[0]) + '%', width: pos(p.life[1]) - pos(p.life[0]) + '%' }} />
+              <i className="life-r absolute top-0.5 h-2 rounded-full bg-gradient-to-r from-brass-lo to-brass-hi" style={{ left: pos(p.rule[0]) + '%', width: pos(p.rule[1]) - pos(p.rule[0]) + '%' }} />
             </div>
           </div>
         ))}
@@ -531,27 +537,27 @@ export function Me() {
   return (
     <Page title="Мой прогресс" nav="me">
       <Surface className="hero flex flex-col gap-1">
-        <div className={cn(t('title'), 'hello font-semibold')}>{s.name}</div>
-        <div className={cn(t('body'), 'rank')}>Ранг: <b>{P.title()}</b></div>
-        <div className={cn(t('caption'), 'rank-def text-muted-foreground')}>{U.plain(r.term)} — <Tx s={r.def} /></div>
+        <div className={cn(t('display'), 'hello font-display font-black')}>{s.name}</div>
+        <div className={cn(t('body'), 'rank')}>Ранг: <b className="font-display text-[20px] font-extrabold text-brass-hi">{P.title()}</b></div>
+        <div className="rank-def hand text-muted-foreground">{U.plain(r.term)} — <Tx s={r.def} /></div>
       </Surface>
       <div className="stats grid grid-cols-4 gap-2">
         {[[`${P.passedCount()}/${STATIONS.length}`, 'станций'], [P.stars(), 'звёзд'], [s.xp, 'опыта'], [s.best, 'лучшая серия']].map(([v, l]) => (
           <Surface key={l as string} className="flex flex-col items-center gap-0.5 px-1 py-3 text-center">
-            <b className={cn(t('subtitle'), 'font-semibold tabular-nums')}>{v}</b><small className={cn(t('micro'), 'text-muted-foreground')}>{l}</small>
+            <b className="font-display text-[22px] font-black leading-[26px] tabular-nums text-brass-hi">{v}</b><small className={cn(t('micro'), 'text-muted-foreground')}>{l}</small>
           </Surface>
         ))}
       </div>
       <H2>Достижения: {got}/{ACHIEVEMENTS.length}</H2>
       <Muted>Нажми на полученное достижение, чтобы открыть карточку для скриншота.</Muted>
-      <CardGroup columns={3} border="outlined" className="achs">
+      <CardGroup columns={3} border="outlined" className="achs glass">
         {ACHIEVEMENTS.map(a => {
           const has = !!s.ach[a.id]
           return (
-            <Card key={a.id} data-ach={a.id} className={cn('ach', has ? 'got' : 'opacity-45')} label={a.title}
+            <Card key={a.id} data-ach={a.id} className={cn('ach', has ? 'got' : 'opacity-40 grayscale')} label={a.title}
               onClick={() => has ? Achievements.show(a.id) : toast(`Ещё не получено: ${a.text || a.title}`)}>
               <div className="flex flex-col items-center gap-1 px-1 pt-3 text-center">
-                <span className="font-serif text-[26px] leading-[32px]">{a.sym}</span>
+                <span className={cn('font-serif text-[28px] leading-[34px]', has && 'text-brass drop-shadow-[0_0_10px_rgb(214_166_79/0.45)]')}>{a.sym}</span>
                 <small className={cn(t('micro'), 'leading-[14px]')}>{a.title}</small>
               </div>
             </Card>

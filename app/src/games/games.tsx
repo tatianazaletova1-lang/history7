@@ -40,7 +40,7 @@ export function Quiz({ title, back, questions, done, archiveMode }: { title: str
   return (
     <GameFrame title={title} back={back} idx={i} total={questions.length}>
       <Prompt>{q.prompt}</Prompt>
-      {q.body ? <Surface className={cn(t('body'), 'qbody')}><Html html={q.body} /></Surface> : null}
+      {q.body ? <Surface paper className={cn(t('body'), 'qbody')}><Html html={q.body} /></Surface> : null}
       <OptionList key={i} options={q.options} states={optStates(q.options, ans, picked)} disabled={picked != null} onPick={pick} />
       {picked != null && (
         <>
@@ -86,17 +86,17 @@ export function Cards({ title, back, terms, done }: { title: string; back: strin
         aria-live="polite"
         onClick={() => setFlipped(true)}
         initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={spring.slow}
-        className={cn('flash flex min-h-64 w-full flex-col items-center justify-center gap-3 rounded-2xl bg-surface-3 p-6 text-center shadow-surface-3 active:scale-[0.99]', flipped && 'flipped')}
+        className={cn('flash parchment flex min-h-64 w-full flex-col items-center justify-center gap-3 rounded-2xl p-6 text-center active:scale-[0.99]', flipped && 'flipped')}
       >
         <AnimatePresence mode="popLayout" initial={false}>
           {!flipped ? (
             <motion.span key="front" className="flex flex-col items-center gap-3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: spring.moderate.exit }} transition={spring.moderate}>
-              <span className={cn(t('display'), 'flash-term font-semibold')}><Tx s={c.t.t} /></span>
-              <span className={cn(t('caption'), 'text-muted-foreground')}>нажми, чтобы перевернуть</span>
+              <span className={cn(t('display'), 'flash-term font-display font-extrabold')}><Tx s={c.t.t} /></span>
+              <span className="hand text-muted-foreground">нажми, чтобы перевернуть</span>
             </motion.span>
           ) : (
             <motion.span key="back" className="flex flex-col items-center gap-3" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={spring.moderate}>
-              <span className={cn(t('subtitle'), 'flash-term font-semibold')}><Tx s={c.t.t} /></span>
+              <span className={cn(t('title'), 'flash-term font-display font-extrabold')}><Tx s={c.t.t} /></span>
               <span className={cn(t('body'), 'flash-def')}><Tx s={c.t.d} /></span>
             </motion.span>
           )}
@@ -123,7 +123,7 @@ function HoverList({ className, children }: { className?: string; children: (reg
   const hover = useFluidHover(ref)
   return (
     <div ref={ref} className={cn('relative', className)} {...hover.handlers}>
-      <FluidHoverHighlight hover={hover} className="rounded-xl bg-hover" />
+      <FluidHoverHighlight hover={hover} className="rounded-xl bg-hover shadow-[inset_0_0_0_1px_rgb(70_201_186/0.45)]" />
       {children(hover.registerItem)}
     </div>
   )
@@ -179,7 +179,7 @@ export function Pairs({ title, back, terms, done }: { title: string; back: strin
           const isDone = doneIds.includes(tm.id)
           return (
             <HoverRow key={tm.id} index={i} registerItem={registerItem} data-def={tm.id} onClick={() => pickDef(tm.id)}
-              className={cn(t('caption'), 'def rounded-xl px-4 py-3 text-left shadow-[inset_0_0_0_1px_var(--border)] transition-[background-color,box-shadow] duration-80',
+              className={cn(t('caption'), 'def rounded-xl bg-[rgb(238_230_210/0.04)] px-4 py-3 text-left shadow-[inset_0_0_0_1px_var(--border)] transition-[background-color,box-shadow] duration-80',
                 isDone && 'done bg-[color-mix(in_oklab,var(--success)_12%,transparent)] shadow-[inset_0_0_0_1.5px_var(--success)]',
                 shake === tm.id && 'shake')}>
               {isDone ? <><b><Tx s={tm.t} /></b> — <Tx s={tm.d} /></> : <Tx s={Q.mask(tm.t, tm.d)} />}
@@ -232,10 +232,10 @@ export function Timeline({ title, back, events, done }: { title: string; back: s
   return (
     <GameFrame title={title} back={back} idx={i} total={list.length}>
       <Prompt>{e.y2 && !e.approx ? 'В каком году это началось?' : 'Когда это было?'} Поставь событие на ленту.</Prompt>
-      <Surface className={cn(t('body'), 'qbody')}>{U.cap(e.text)}</Surface>
-      <div className={cn(t('display'), 'year text-center font-semibold tabular-nums')} aria-live="polite"><span data-year>{year}</span> г.</div>
+      <Surface paper className={cn(t('body'), 'qbody')}>{U.cap(e.text)}</Surface>
+      <div className="year font-display text-center text-[52px] font-black leading-[56px] tabular-nums text-brass-hi" aria-live="polite"><span data-year>{year}</span><span className="hand ml-1 text-[28px] text-brass">г.</span></div>
       <div className="px-1" data-range>
-        <Slider variant="scrubber" label="Год" value={year} min={MIN} max={MAX} step={1} showValue={false} disabled={!!checked} onChange={v => set(v as number)} />
+        <Slider variant="scrubber" label="Год" value={year} min={MIN} max={MAX} step={1} showValue={false} disabled={!!checked} fillClassName="!bg-[linear-gradient(90deg,rgb(214_166_79/0.55),rgb(70_201_186/0.75))]" onChange={v => set(v as number)} />
         <div className={cn(t('micro'), 'ruler mt-1 flex justify-between tabular-nums text-muted-foreground')}><span>{MIN}</span><span>1550</span><span>1600</span><span>1650</span><span>{MAX}</span></div>
       </div>
       <div className="grid grid-cols-4 gap-2">
@@ -246,7 +246,7 @@ export function Timeline({ title, back, events, done }: { title: string; back: s
         <>
           <Feedback ok={checked.exact} near={checked.near} title={checked.exact ? 'Точно!' : checked.near ? `Близко, но не точно (ошибка ${years(checked.diff)})` : `Мимо на ${years(checked.diff)}`}>
             <div className="line relative my-3 h-1.5 rounded-full bg-[color-mix(in_oklab,currentColor_15%,transparent)]">
-              <i className="mark you absolute -top-1.5 size-4 -translate-x-1/2 rounded-full border-2 border-current bg-surface-3" style={{ left: pos(year) }} title="твой ответ" />
+              <i className="mark you absolute -top-1.5 size-4 -translate-x-1/2 rounded-full border-2 border-current bg-ocean" style={{ left: pos(year) }} title="твой ответ" />
               <i className="mark real absolute -top-1.5 size-4 -translate-x-1/2 rounded-full bg-current" style={{ left: pos(e.y) }} />
             </div>
             <div className="legend flex justify-between gap-2"><span>○ твой ответ: {year}</span><span>● верно: {e.date}</span></div>
@@ -262,11 +262,11 @@ export function Timeline({ title, back, events, done }: { title: string; back: s
 
 export function TlList({ items }: { items: { key: string; date: string; text: string; ok?: boolean; note?: string }[] }) {
   return (
-    <ol className="tl relative flex flex-col gap-3 border-l border-border pl-4">
+    <ol className="tl relative flex flex-col gap-3 border-l-2 border-dashed pl-4">
       {items.map(it => (
         <li key={it.key} className={cn('relative', it.ok === true && 'ok', it.ok === false && 'no')}>
-          <span className={cn('absolute -left-[21px] top-1.5 size-2.5 rounded-full', it.ok === false ? 'bg-destructive' : 'bg-foreground')} />
-          <b className={cn(t('caption'), 'block font-semibold tabular-nums')}>{it.date}</b>
+          <span className={cn('absolute -left-[23px] top-1 size-3 rounded-full ring-4 ring-ocean', it.ok === false ? 'bg-destructive' : 'bg-brass')} />
+          <b className="date block tabular-nums">{it.date}</b>
           <span className={t('body')}>{it.text}</span>
           {it.note ? <em className={cn(t('caption'), 'block not-italic text-destructive')}>{it.note}</em> : null}
         </li>
@@ -314,8 +314,8 @@ export function Order({ title, back, rounds, prompt, done, archiveType }: { titl
         <AnimatePresence initial={false}>
           {placed.map(it => (
             <motion.li key={it.key} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.moderate}
-              className={cn(t('caption'), 'rounded-xl bg-surface-3 px-4 py-3 shadow-surface-2')}>
-              {it.after ? <b className="mr-1 font-semibold tabular-nums">{it.after}</b> : null}{it.label}
+              className={cn(t('caption'), 'rounded-xl bg-[rgb(70_201_186/0.08)] px-4 py-3 shadow-[inset_0_0_0_1px_rgb(70_201_186/0.4)]')}>
+              {it.after ? <b className="font-display mr-1.5 font-extrabold tabular-nums text-brass-hi">{it.after}</b> : null}{it.label}
             </motion.li>
           ))}
         </AnimatePresence>
@@ -324,7 +324,7 @@ export function Order({ title, back, rounds, prompt, done, archiveType }: { titl
         <HoverList key={r} className="pile flex flex-col gap-2">
           {registerItem => left.map((it, i) => (
             <HoverRow key={it.key} index={i} registerItem={registerItem} data-key={it.key} onClick={() => tap(it)}
-              className={cn(t('body'), 'tile rounded-xl px-4 py-3 text-left shadow-[inset_0_0_0_1px_var(--border)]', shake === it.key && 'shake')}>
+              className={cn(t('body'), 'tile rounded-xl bg-[rgb(238_230_210/0.04)] px-4 py-3 text-left shadow-[inset_0_0_0_1px_var(--border)]', shake === it.key && 'shake')}>
               {it.label}
             </HoverRow>
           ))}
@@ -362,10 +362,10 @@ export function Who({ title, back, persons, done }: { title: string; back: strin
   return (
     <GameFrame title={title} back={back} idx={i} total={list.length}>
       <Prompt>Кто я? Подсказки открываются по одной: чем меньше подсказок, тем больше очков.</Prompt>
-      <Surface className={cn(t('body'), 'qbody flex flex-col gap-1')} data-clues>
+      <Surface paper className={cn(t('body'), 'qbody flex flex-col gap-2')} data-clues>
         {p.clues.slice(0, shown).map((c: string, k: number) => (
           <motion.div key={k} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={spring.moderate}>
-            <span className="text-muted-foreground">Подсказка {k + 1}:</span> {c}
+            <span className={cn(t('micro'), 'block text-muted-foreground')}>Подсказка {k + 1}</span><span className="hand">{c}</span>
           </motion.div>
         ))}
       </Surface>
@@ -401,7 +401,7 @@ export function Sort({ title, back, cfg, done }: { title: string; back: string; 
   return (
     <GameFrame title={title} back={back} idx={i} total={items.length}>
       <Prompt>{cfg.title}</Prompt>
-      <Surface className={cn(t('display'), 'card big py-8 text-center font-semibold')}><Tx s={name} /></Surface>
+      <Surface paper className={cn(t('display'), 'card big font-display py-8 text-center font-extrabold')}><Tx s={name} /></Surface>
       <OptionList key={i} options={cfg.cats} states={optStates(cfg.cats, cat, picked)} disabled={picked != null} onPick={pick} />
       {picked != null && (
         <>

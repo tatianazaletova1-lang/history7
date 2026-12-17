@@ -18,7 +18,7 @@ export const t = typeClass
 // ---------- Каркас экрана ----------
 export function TopBar({ title, back, onLeave, right }: { title: string; back?: string; onLeave?: () => void; right?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-1 bg-surface-1/90 px-2 backdrop-blur supports-[backdrop-filter]:bg-surface-1/75">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-1 border-b border-[rgb(214_166_79/0.16)] bg-[rgb(10_22_38/0.72)] px-2 backdrop-blur-xl">
       <div className="w-16 shrink-0">
         {onLeave ? (
           <Button variant="ghost" size="icon" aria-label="Выйти" data-act="leave" onClick={onLeave} className="size-11"><X size={20} /></Button>
@@ -26,7 +26,7 @@ export function TopBar({ title, back, onLeave, right }: { title: string; back?: 
           <Button variant="ghost" size="icon" aria-label="Назад" data-go={back} onClick={() => go(back)} className="size-11"><ArrowLeft size={20} /></Button>
         ) : null}
       </div>
-      <div className={cn(t('subtitle'), 'min-w-0 flex-1 truncate text-center font-semibold')}>{title}</div>
+      <div className={cn(t('subtitle'), 'font-display min-w-0 flex-1 truncate text-center font-bold')}>{title}</div>
       <div className={cn(t('caption'), 'w-16 shrink-0 whitespace-nowrap text-right tabular-nums text-muted-foreground pr-2')}>{right}</div>
     </header>
   )
@@ -41,10 +41,12 @@ const NAV = [
 export function BottomNav({ active }: { active: string }) {
   const idx = Math.max(0, NAV.findIndex(n => n.k === active))
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 flex justify-center bg-surface-1/90 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur" aria-label="Разделы">
+    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[max(env(safe-area-inset-bottom),12px)]" aria-label="Разделы">
+      <div className="glass pointer-events-auto rounded-full bg-[rgb(10_22_38/0.7)] p-1.5">
       <Tabs idPrefix="nav" selectedIndex={idx} onSelect={i => go(NAV[i].href)} activeLabel className="tabs-nav">
         {NAV.map((n, i) => <TabsItem key={n.k} index={i} label={n.label} icon={n.icon} data-go={n.href} />)}
       </Tabs>
+      </div>
     </nav>
   )
 }
@@ -73,16 +75,37 @@ export function Stars({ n, max = 3 }: { n: number; max?: number }) {
 }
 
 export function H2({ children }: { children: ReactNode }) {
-  return <h2 className={cn(t('micro'), 'h2 mt-3 font-semibold uppercase tracking-[0.08em] text-muted-foreground')}>{children}</h2>
+  return <h2 className={cn(t('title'), 'h2 mt-4')}>{children}</h2>
 }
 
 export function Muted({ children, className }: { children: ReactNode; className?: string }) {
   return <p className={cn(t('caption'), 'muted text-muted-foreground', className)}>{children}</p>
 }
 
-// Белая поверхность уровня 3 (лестница поверхностей FF).
-export function Surface({ children, className, ...rest }: { children: ReactNode; className?: string } & Record<string, any>) {
-  return <div className={cn('rounded-2xl bg-surface-3 p-4 shadow-surface-2', className)} {...rest}>{children}</div>
+// Стеклянная карточка интерфейса; paper — пергамент для заданий.
+export function Surface({ children, className, paper, ...rest }: { children: ReactNode; className?: string; paper?: boolean } & Record<string, any>) {
+  return <div className={cn('rounded-2xl p-4', paper ? 'parchment' : 'glass', className)} {...rest}>{children}</div>
+}
+
+// Крупный заголовок с засечками и латунной обводкой-эхом.
+export function Title({ text, className, as: As = 'h1' }: { text: string; className?: string; as?: any }) {
+  return <As className={cn(t('display'), 'h1 echo font-display font-extrabold', className)} data-echo={text}>{text}</As>
+}
+
+// Роза ветров — латунная гравюра.
+export function CompassRose({ size = 120, className }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 200 200" fill="none" className={className} aria-hidden>
+      <circle cx="100" cy="100" r="96" stroke="var(--brass)" strokeOpacity=".7" />
+      <circle cx="100" cy="100" r="88" stroke="var(--brass)" strokeOpacity=".5" strokeDasharray="2 4" />
+      <circle cx="100" cy="100" r="42" stroke="var(--brass)" strokeOpacity=".5" />
+      <path d="M100 34 106 94 166 100 106 106 100 166 94 106 34 100 94 94Z" transform="rotate(45 100 100)" fill="var(--brass)" fillOpacity=".18" stroke="var(--brass)" strokeOpacity=".7" />
+      <path d="M100 6 112 88 194 100 112 112 100 194 88 112 6 100 88 88Z" fill="var(--ocean-2)" stroke="var(--brass)" />
+      <path d="M100 6 112 88 100 100Z M194 100 112 112 100 100Z M100 194 88 112 100 100Z M6 100 88 88 100 100Z" fill="var(--brass)" />
+      <path d="M100 6 100 100 88 88Z" fill="var(--sea)" />
+      <circle cx="100" cy="100" r="6" fill="var(--ocean-2)" stroke="var(--brass)" strokeWidth="2" />
+    </svg>
+  )
 }
 
 // Текст с ударениями: «а\u0301» → гласная в .stress, знак рисует CSS (шрифт сам ставит его криво).
@@ -111,13 +134,13 @@ export function Portrait({ p, size = 72 }: { p: any; size?: number }) {
   if (p.portrait) {
     return (
       <figure className="portrait shrink-0" style={{ width: size }}>
-        <img src={p.portrait.src} alt={`Портрет: ${p.name}`} loading="lazy" className="block rounded-xl object-cover object-top shadow-surface-2" style={style} />
+        <img src={p.portrait.src} alt={`Портрет: ${p.name}`} loading="lazy" className="block rounded-lg object-cover object-top shadow-[0_0_0_1px_var(--brass),0_0_0_4px_var(--ocean-2),0_0_0_5px_rgb(214_166_79/0.45),0_10px_20px_-8px_rgb(0_0_0/0.8)]" style={style} />
       </figure>
     )
   }
   const ini = p.name.replace(/[^A-ZА-ЯЁ]/g, '').slice(0, 2)
   return (
-    <div className={cn(t('subtitle'), 'portrait empty flex shrink-0 items-center justify-center rounded-xl bg-active font-semibold text-muted-foreground')} style={style}>{ini}</div>
+    <div className={cn(t('subtitle'), 'portrait empty font-display flex shrink-0 items-center justify-center rounded-lg bg-active font-bold text-brass shadow-[inset_0_0_0_1px_var(--brass)]')} style={style}>{ini}</div>
   )
 }
 
@@ -134,10 +157,10 @@ export function PortraitCredit({ p }: { p: any }) {
 
 export function PersonCard({ p }: { p: any }) {
   return (
-    <Surface className="person flex gap-3">
-      <Portrait p={p} />
+    <Surface className="person flex gap-4">
+      <div className="p-1"><Portrait p={p} /></div>
       <div className="min-w-0 flex-1">
-        <div className={cn(t('subtitle'), 'font-semibold')}>{p.name}</div>
+        <div className={cn(t('subtitle'), 'font-display font-bold')}>{p.name}</div>
         {p.clues.map((c: string) => <div key={c} className={t('caption')}>{c}</div>)}
         <div className="mt-1.5"><PortraitCredit p={p} /></div>
       </div>
@@ -160,7 +183,7 @@ function OptRow({ index, registerItem, label, state, disabled, onPick, k }: any)
       className={cn(
         t('body'),
         'opt relative z-10 flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-left transition-[background-color,box-shadow,color] duration-80',
-        'shadow-[inset_0_0_0_1px_var(--border)] active:bg-active disabled:cursor-default',
+        'bg-[rgb(238_230_210/0.04)] shadow-[inset_0_0_0_1px_var(--border)] active:bg-active disabled:cursor-default',
         state === 'right' && 'right bg-[color-mix(in_oklab,var(--success)_16%,transparent)] shadow-[inset_0_0_0_1.5px_var(--success)] font-semibold',
         state === 'wrong' && 'wrong bg-[color-mix(in_oklab,var(--destructive)_12%,transparent)] shadow-[inset_0_0_0_1.5px_var(--destructive)]',
         state === 'dim' && 'text-muted-foreground',
@@ -178,7 +201,7 @@ export function OptionList({ options, states, disabled, onPick }: { options: str
   const hover = useFluidHover(ref)
   return (
     <div ref={ref} className="opts relative flex flex-col gap-2" {...hover.handlers}>
-      <FluidHoverHighlight hover={hover} hidden={disabled} className="rounded-xl bg-hover" />
+      <FluidHoverHighlight hover={hover} hidden={disabled} className="rounded-xl bg-hover shadow-[inset_0_0_0_1px_rgb(70_201_186/0.45)]" />
       {options.map((o, k) => (
         <OptRow key={k + o} k={k} index={k} registerItem={hover.registerItem} label={o} state={states?.[k] || 'idle'} disabled={disabled} onPick={() => onPick(k)} />
       ))}
@@ -215,7 +238,7 @@ export function Toaster() {
     <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex justify-center px-4">
       <AnimatePresence>
         {msg && (
-          <motion.div key={msg.id} id="toast" role="status" className={cn(t('caption'), 'pointer-events-auto max-w-[480px] rounded-xl bg-foreground px-4 py-3 text-background shadow-surface-5')}
+          <motion.div key={msg.id} id="toast" role="status" className={cn(t('caption'), 'parchment pointer-events-auto max-w-[480px] rounded-xl px-4 py-3')}
             initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: spring.moderate.exit }} transition={spring.moderate}>
             {msg.text}
           </motion.div>
