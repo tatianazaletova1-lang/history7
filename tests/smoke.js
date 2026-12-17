@@ -1,5 +1,6 @@
-// Смоук-тесты прототипа «Хронист» в эмуляции телефона.
-// Запуск: из папки docs поднять сервер (python3 -m http.server 8765), затем: node tests/smoke.js [папка для скриншотов]
+// Смоук-тесты «Хрониста» (React + Fluid Functionalism) в эмуляции телефона.
+// Запуск: собрать (cd app && npm run build), из папки docs поднять сервер (python3 -m http.server 8765),
+// затем: node tests/smoke.js [папка для скриншотов]
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -29,10 +30,11 @@ const overflow = p => p.evaluate(() => document.documentElement.scrollWidth > do
 async function closeModals(p) {
   const seen = [];
   await p.waitForTimeout(350);
-  while (await p.$('.modal')) {
-    seen.push(await p.getAttribute('.modal [data-brag]', 'data-brag'));
-    await p.click('.modal [data-close]');
-    await p.waitForTimeout(120);
+  const OPEN = '.modal[data-state="open"]';
+  while (await p.$(OPEN)) {
+    seen.push(await p.getAttribute(`${OPEN} [data-brag]`, 'data-brag'));
+    await p.click(`${OPEN} [data-close]`);
+    await p.waitForTimeout(450); // окно уходит, следующее достижение из очереди появляется
   }
   return seen;
 }
@@ -89,6 +91,7 @@ async function playToResult(p, correct = true, opts = {}) {
   throw new Error('Игра не закончилась');
 }
 const text = p => p.evaluate(() => document.getElementById('app').innerText);
+const toastShown = async p => !!(await p.$('#toast'));
 const state = p => p.evaluate(() => JSON.parse(localStorage.getItem('chronist.v1')));
 
 (async () => {
@@ -104,16 +107,16 @@ const state = p => p.evaluate(() => JSON.parse(localStorage.getItem('chronist.v1
     await p.fill('#name', 'Аня'); await p.click('#start'); await p.waitForTimeout(200);
     const map = await text(p);
     check('С1 на карте видны все 8 станций и итоговый экзамен', ['Великие открытия', 'Возрождение и наука', 'Новая экономика', 'Реформация', 'Монархи', 'Войны и союзы', 'Английская революция', 'Страны Востока', 'Итоговый экзамен'].every(s => map.includes(s)));
-    check('С1 открыта только станция 1', (await p.$$('.stop.open')).length === 1 && (await p.$$('.stop.locked')).length === 8);
+    check('С1 открыты сразу все 8 станций, закрыт только итоговый экзамен', (await p.$$('.stop.open')).length === 8 && (await p.$$('.stop.locked')).length === 1);
     check('С1 видна лестница сословий от пилигрима до курфюрста', map.includes('Пилигрим') && map.includes('Курфюрст'));
     await shot(p, '02_map');
-    await p.click('.stop.open button'); await p.waitForTimeout(150);
-    check('С1 станция 1: 7 шагов, открыт только первый', (await p.$$('.steps li')).length === 7 && (await p.$$('.steps li.open')).length === 1);
+    await p.click('[data-go="#/st/open"]'); await p.waitForTimeout(250);
+    check('С1 станция 1: 7 шагов, открыт только первый', (await p.$$('.step')).length === 7 && (await p.$$('.step.open')).length === 1);
     await shot(p, '03_station');
     const seenAch = [];
     const shotsByKind = {};
     for (let i = 0; i < 7; i++) {
-      await p.click('.page .btn.primary'); // «Начать / Продолжить: …»
+      await p.click('main button[data-go^="#/play/open/"]'); // «Начать / Продолжить: …»
       await p.waitForTimeout(150);
       const g = await game(p);
       if (!shotsByKind[g.kind]) { shotsByKind[g.kind] = 1; await shot(p, `04_game_${i}_${g.kind}`); }
@@ -129,7 +132,7 @@ const state = p => p.evaluate(() => JSON.parse(localStorage.getItem('chronist.v1
     check('С1 получены промежуточные достижения', seenAch.includes('first_step') && seenAch.includes('seal_open'), seenAch.join(', '));
     check('С1 ранг повышен до «Бакалавр» после первой станции', st.xp >= 250 && seenAch.includes('rank_1'), `опыт: ${st.xp}`);
     await p.goto(URL + '#/map'); await p.waitForTimeout(150);
-    check('С1 станция 2 открылась', (await p.$$('.stop.open')).length === 1 && (await p.$$('.stop.passed')).length === 1);
+    check('С1 на карте: станция 1 с печатью, остальные 7 открыты', (await p.$$('.stop.open')).length === 7 && (await p.$$('.stop.passed')).length === 1);
     await p.reload(); await p.waitForTimeout(200);
     const map2 = await text(p);
     check('С1 после перезагрузки прогресс на месте', map2.includes('Бакалавр') && (await p.$$('.stop.passed')).length === 1);
@@ -143,7 +146,7 @@ const state = p => p.evaluate(() => JSON.parse(localStorage.getItem('chronist.v1
     const got = (await p.$$('.ach.got')).length;
     check('С2 в профиле видны полученные достижения', got >= 3, `получено: ${got}`);
     await shot(p, '09_profile', true);
-    await p.click('.ach.got[data-ach="seal_open"]'); await p.waitForTimeout(150);
+    await p.click('.ach.got[data-ach="seal_open"]'); await p.waitForTimeout(350);
     const card = await p.$('.modal .brag');
     const cardText = card ? await card.innerText() : '';
     check('С2 карточка для скриншота: имя, ранг, достижение, статистика', cardText.includes('Аня') && cardText.includes('Бакалавр') && cardText.includes('Великие открытия') && cardText.includes('Станций: 1/8'));
@@ -154,10 +157,11 @@ const state = p => p.evaluate(() => JSON.parse(localStorage.getItem('chronist.v1
       const size = fs.statSync(f).size;
       check('С2 «Поделиться» отдаёт картинку PNG', size > 20000 && fs.readFileSync(f).slice(1, 4).toString() === 'PNG', `${Math.round(size / 1024)} КБ`);
     } else check('С2 «Поделиться» отдаёт картинку PNG', false, 'нет скачивания');
-    await p.click('.modal [data-close]');
+    await p.click('.modal [data-close]'); await p.waitForTimeout(300);
     await p.goto(URL + '#/memos'); await p.waitForTimeout(100);
-    check('С2 сообщение «Поделиться» не висит на следующем экране', !(await p.$eval('#toast', e => e.classList.contains('show'))));
-    check('С2 в библиотеке 10 памяток', (await p.$$('.steps li')).length === 10);
+    await p.waitForTimeout(300);
+    check('С2 сообщение «Поделиться» не висит на следующем экране', !(await toastShown(p)));
+    check('С2 в библиотеке 10 памяток', (await p.$$('.steps [data-slot=card]')).length === 10);
     await p.click('[data-go="#/memo/proof"]'); await p.waitForTimeout(100);
     const memo = await text(p);
     check('С2 памятка «Как доказывать» открывается с текстом и схемой', memo.includes('Структура доказательства') && memo.includes('контраргументы'));
@@ -166,13 +170,13 @@ const state = p => p.evaluate(() => JSON.parse(localStorage.getItem('chronist.v1
     await shot(p, '13_algo');
     await playToResult(p, true);
     await p.goto(URL + '#/workshop'); await p.waitForTimeout(100);
-    check('С2 «Собери алгоритм» засчитан в Мастерской', (await p.$$('.steps li.done')).length === 1);
+    check('С2 «Собери алгоритм» засчитан в Мастерской', (await p.$$('.steps .done')).length === 1);
     await p.goto(URL + '#/dict/terms'); await p.waitForTimeout(100);
-    check('С2 словарь: все 118 терминов', (await p.$$('#list > div')).length === 118);
+    check('С2 словарь: все 118 терминов', (await p.$$('.terms > div')).length === 118);
     await p.fill('#q', 'инквиз'); await p.waitForTimeout(100);
-    check('С2 поиск по словарю находит «Инквизиция»', (await p.$$eval('#list dt', e => e.map(x => x.textContent))).join() === 'Инквизиция');
+    check('С2 поиск по словарю находит «Инквизиция»', (await p.$$eval('.terms dt', e => e.map(x => x.textContent))).join() === 'Инквизиция');
     await p.fill('#q', 'аутодафе'); await p.waitForTimeout(50);
-    check('С2 поиск находит слово с ударением («Аутодафе́»)', (await p.$$('#list dt')).length === 1);
+    check('С2 поиск находит слово с ударением («Аутодафе́»)', (await p.$$('.terms dt')).length === 1);
     await p.goto(URL + '#/dict/dates'); await p.waitForTimeout(100);
     check('С2 хронология: все 52 строки учебника', (await p.$$('.tl li')).length === 52);
     await p.goto(URL + '#/dict/people'); await p.waitForTimeout(100);
@@ -191,17 +195,16 @@ const state = p => p.evaluate(() => JSON.parse(localStorage.getItem('chronist.v1
     await p.fill('#name', '   '); await p.click('#start');
     check('Н имя из пробелов не принимается', (await p.evaluate(() => location.hash)) === '#/welcome');
     await p.fill('#name', 'Петя'); await p.click('#start'); await p.waitForTimeout(150);
-    await p.click('.stop.locked button', { force: true }); await p.waitForTimeout(200);
-    check('Н закрытая станция: сообщение и остаёмся на карте', (await p.textContent('#toast')).includes('Станция закрыта') && (await p.evaluate(() => location.hash)) === '#/map');
-    await shot(p, '20_locked_toast');
-    await p.waitForTimeout(500); await p.goto(URL + '#/dict/terms'); await p.waitForTimeout(150);
-    check('Н старое уведомление не переезжает на другой экран', !(await p.$eval('#toast', e => e.classList.contains('show'))));
-    await p.goto(URL + '#/st/england'); await p.waitForTimeout(150);
-    check('Н прямая ссылка на закрытую станцию возвращает на карту', (await p.evaluate(() => location.hash)) === '#/map');
-    await p.goto(URL + '#/final'); await p.waitForTimeout(150);
-    check('Н итоговый экзамен закрыт до 8 станций', (await p.textContent('#toast')).includes('после всех 8 станций'));
-    await p.goto(URL + '#/play/open/test'); await p.waitForTimeout(150);
-    check('Н испытание нельзя открыть, пропустив шаги', (await p.evaluate(() => location.hash)) === '#/st/open' && (await p.textContent('#toast')).includes('предыдущие шаги'));
+    await p.click('[data-go="#/st/england"]'); await p.waitForTimeout(250);
+    check('Н новичок сразу заходит на станцию 7 (все открыты)', (await p.evaluate(() => location.hash)) === '#/st/england' && (await text(p)).includes('Английская революция'));
+    await p.click('main button[data-go="#/play/england/scroll"]'); await p.waitForTimeout(200);
+    check('Н на станции 7 можно начать с её свитка', (await game(p) || {}).kind === 'scroll');
+    await p.goto(URL + '#/final'); await p.waitForTimeout(200);
+    check('Н итоговый экзамен закрыт до 8 печатей и объясняет почему', (await text(p)).includes('печати всех 8 станций') && !!(await p.$('.locked')));
+    await shot(p, '20_final_locked');
+    await p.goto(URL + '#/play/open/test'); await p.waitForTimeout(200);
+    check('Н испытание нельзя открыть, пропустив шаги: подсказка, какой шаг первый', (await text(p)).includes('Сначала пройди шаг «Свиток станции»') && (await game(p) || {}).kind === 'locked');
+    await shot(p, '20b_step_locked');
     await p.goto(URL + '#/play/open/nonsense'); await p.waitForTimeout(100);
     check('Н несуществующий шаг ведёт на станцию', (await p.evaluate(() => location.hash)) === '#/st/open');
     await p.goto(URL + '#/what/ever'); await p.waitForTimeout(100);
@@ -254,7 +257,7 @@ const state = p => p.evaluate(() => JSON.parse(localStorage.getItem('chronist.v1
     await shot(p, '25_test_failed');
     st = await state(p);
     check('Н ответы наугад почти не дают опыта (бонус шага урезан)', st.xp < 120, `опыт: ${st.xp}`);
-    check('Н после провала станция 2 остаётся закрытой', !(st.stations.open && st.stations.open.passed));
+    check('Н после провала печать станции не выдаётся', !(st.stations.open && st.stations.open.passed) && !st.ach.seal_open);
     await p.goto(URL + '#/map'); await p.waitForTimeout(100);
     check('Н на карте появился «Архив ошибок»', (await text(p)).includes('Архив ошибок'));
     await shot(p, '26_map_archive');
@@ -265,12 +268,19 @@ const state = p => p.evaluate(() => JSON.parse(localStorage.getItem('chronist.v1
     check('Н верные ответы в архиве убирают ошибки', st.archive.length < before, `${before} → ${st.archive.length}`);
     // Выход из игры посреди шага
     await p.goto(URL + '#/play/open/cards'); await p.waitForTimeout(100);
-    await p.click('[data-act="leave"]'); await p.waitForTimeout(150);
-    check('Н кнопка ✕ в игре выводит к станции', (await p.evaluate(() => location.hash)) === '#/st/open');
+    await p.click('[data-act="leave"]'); await p.waitForTimeout(250);
+    check('Н кнопка ✕ в игре сначала спрашивает', !!(await p.$('[data-confirm-leave]')) && (await p.evaluate(() => location.hash)) === '#/play/open/cards');
+    await shot(p, '27_leave_dialog');
+    await p.click('[data-stay]'); await p.waitForTimeout(250);
+    check('Н «Остаться» оставляет в игре', (await game(p) || {}).kind === 'cards');
+    await p.click('[data-act="leave"]'); await p.waitForTimeout(250);
+    await p.click('[data-confirm-leave]'); await p.waitForTimeout(250);
+    check('Н «Выйти» выводит к станции', (await p.evaluate(() => location.hash)) === '#/st/open');
     check('Н нет горизонтальной прокрутки на 360 px', !(await overflow(p)));
     // Сброс
     await p.goto(URL + '#/me'); await p.waitForTimeout(100);
-    await p.click('[data-reset]'); await p.waitForTimeout(150);
+    await p.click('[data-reset]'); await p.waitForTimeout(250);
+    await p.click('[data-confirm-reset]'); await p.waitForTimeout(250);
     check('Н «Начать путь заново» стирает прогресс', (await p.evaluate(() => location.hash)) === '#/welcome' && (await state(p)).xp === 0);
     check('Н нет ошибок JavaScript', p.errors.length === 0, p.errors.join(' | '));
     await ctx.close();
@@ -282,14 +292,14 @@ const state = p => p.evaluate(() => JSON.parse(localStorage.getItem('chronist.v1
     const { ctx, page: p } = await newPhone(browser);
     await p.fill('#name', 'Тест'); await p.click('#start'); await p.waitForTimeout(100);
     const xpLog = [];
-    const stations = await p.evaluate(() => STATIONS.map(s => ({ id: s.id, steps: Path.steps(s.id).map(x => x.id) })));
+    const stations = await p.evaluate(() => window.__chronist.STATIONS.map(s => ({ id: s.id, steps: window.__chronist.Path.steps(s.id).map(x => x.id) })));
     for (const s of stations) {
       for (const step of s.steps) { await p.goto(URL + `#/play/${s.id}/${step}`); await p.waitForTimeout(60); await playToResult(p, true); }
       const st = await state(p); xpLog.push(`${s.id}:${st.xp}`);
     }
     await p.goto(URL + '#/final'); await p.waitForTimeout(100);
     await playToResult(p, true);
-    for (const m of await p.evaluate(() => MEMOS.map(x => x.id))) { await p.goto(URL + `#/play/workshop/${m}`); await p.waitForTimeout(50); await playToResult(p, true); }
+    for (const m of await p.evaluate(() => window.__chronist.MEMOS.map(x => x.id))) { await p.goto(URL + `#/play/workshop/${m}`); await p.waitForTimeout(50); await playToResult(p, true); }
     const st = await state(p);
     check('П все 8 станций пройдены', Object.values(st.stations).filter(x => x.passed).length === 8);
     check('П итоговый экзамен сдан, достижение «Хронист»', st.final && st.final.passed && st.ach.chronist);
